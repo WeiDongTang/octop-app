@@ -87,9 +87,9 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      # 模拟器包：可直接拖入 iOS 模拟器运行
+      # 模拟器包：可直接拖入 iOS 模拟器运行（模拟器不支持 release，用 debug）
       - name: Build iOS Simulator
-        run: flutter build ios --simulator --release
+        run: flutter build ios --simulator --debug
 
       - name: Package iOS Simulator app
         run: |
