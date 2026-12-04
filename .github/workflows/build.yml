@@ -28,9 +28,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Get dependencies
         run: flutter pub get
 
@@ -70,9 +67,9 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-  # iOS 必须在 macOS 上构建
+  # iOS（iPhone）必须在 macOS 上构建
   ios:
-    name: iOS (macos)
+    name: iOS iPhone (macos)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,19 +87,37 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Build iOS (no codesign)
-        run: flutter build ios --release --no-codesign
+      # 模拟器包：可直接拖入 iOS 模拟器运行
+      - name: Build iOS Simulator
+        run: flutter build ios --simulator --release
 
-      - name: Package iOS app as zip
+      - name: Package iOS Simulator app
         run: |
-          cd build/ios/iphoneos
-          zip -r ../../octop-app-ios.zip Runner.app
+          cd build/ios/iphonesimulator
+          zip -r ../../octop-app-ios-simulator.zip Runner.app
 
-      - name: Upload iOS artifact
+      - name: Upload iOS Simulator artifact
         uses: actions/upload-artifact@v4
         with:
-          name: octop-app-ios
-          path: build/octop-app-ios.zip
+          name: octop-app-ios-simulator
+          path: build/octop-app-ios-simulator.zip
+          retention-days: 30
+          if-no-files-found: warn
+
+      # 未签名真机包：自备证书签名后可上真机
+      - name: Build iOS Device (no codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package iOS Device app
+        run: |
+          cd build/ios/iphoneos
+          zip -r ../../octop-app-ios-device.zip Runner.app
+
+      - name: Upload iOS Device artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: octop-app-ios-device
+          path: build/octop-app-ios-device.zip
           retention-days: 30
           if-no-files-found: warn
 
