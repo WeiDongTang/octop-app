@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
+import '../../app/theme_state.dart';
 import '../../core/api/api_client.dart';
 import '../../core/store/instance_store.dart';
+import 'acp_screen.dart';
 import 'admin/admin_screen.dart';
+import 'connectors_screen.dart';
 import 'models_screen.dart';
 import 'voice_screen.dart';
 
@@ -78,13 +81,27 @@ class MoreScreen extends ConsumerWidget {
           ]),
 
           _group(context, [
-            _item(context, Icons.cable, '连接器', () => _snack(context, '连接器')),
+            _item(context, Icons.cable, '连接器',
+                () => _open(context, const ConnectorsScreen())),
+            _item(context, Icons.terminal, 'ACP 运行器',
+                () => _open(context, const AcpScreen())),
             _item(context, Icons.extension, '插件', () => _snack(context, '插件')),
           ]),
 
           _group(context, [
             _item(context, Icons.settings, '设置', () => _snack(context, '设置')),
             _item(context, Icons.swap_horiz, '切换实例', () => _snack(context, '切换实例')),
+          ]),
+
+          _group(context, [
+            ListTile(
+              leading: const Icon(Icons.brightness_6, color: kAppleBlue),
+              title: const Text('深色模式', style: TextStyle(fontSize: 16)),
+              trailing: Switch(
+                value: ref.watch(themeProvider).mode == AppThemeMode.dark,
+                onChanged: (_) => ref.read(themeProvider.notifier).toggle(),
+              ),
+            ),
           ]),
 
           _group(context, [

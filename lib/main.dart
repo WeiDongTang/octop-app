@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'app/theme.dart';
+import 'app/theme_state.dart';
 import 'core/api/api_client.dart';
 import 'core/store/instance_store.dart';
 import 'features/auth/auth_screen.dart';
@@ -40,11 +41,12 @@ class _OctopAppState extends ConsumerState<OctopApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeProvider).themeMode;
     if (!_loaded) {
       return MaterialApp(
         theme: buildLightTheme(),
         darkTheme: buildDarkTheme(),
-        themeMode: ThemeMode.dark,
+        themeMode: themeMode,
         home: const Scaffold(
           body: Center(child: CircularProgressIndicator()),
         ),
@@ -56,7 +58,7 @@ class _OctopAppState extends ConsumerState<OctopApp> {
       debugShowCheckedModeBanner: false,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
-      themeMode: ThemeMode.dark,
+      themeMode: themeMode,
       home: hasInstance ? const HomeShell() : const AuthScreen(),
     );
   }
