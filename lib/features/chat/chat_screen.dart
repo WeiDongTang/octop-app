@@ -201,7 +201,7 @@ class _AgentPickerState extends ConsumerState<_AgentPicker> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: DropdownButtonFormField<String>(
-        value: _selected,
+        initialValue: _selected,
         hint: const Text('选择专家'),
         items: _agents
             .map((a) => DropdownMenuItem(

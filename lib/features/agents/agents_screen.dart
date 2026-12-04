@@ -83,11 +83,13 @@ class _AgentsScreenState extends ConsumerState<AgentsScreen> {
       } else {
         await AgentService(inst).start(a.id);
       }
-      _load();
+      await _load();
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
     }
   }
 
@@ -114,7 +116,8 @@ class _AgentCard extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: running ? scheme.primaryContainer : scheme.surfaceVariant,
+          backgroundColor:
+              running ? scheme.primaryContainer : scheme.surfaceContainerHighest,
           child: Text(agent.name.isNotEmpty ? agent.name[0] : '?'),
         ),
         title: Row(

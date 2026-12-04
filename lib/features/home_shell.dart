@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/agents/agents_screen.dart';
 import '../features/chat/chat_screen.dart';

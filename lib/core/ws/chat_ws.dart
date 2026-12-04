@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-import 'instance.dart';
+import '../api/instance.dart';
 
 /// 聊天流事件类型。
 enum ChatEventType {

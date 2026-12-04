@@ -14,7 +14,7 @@ class InstanceStore {
   static const _boxName = 'octop_instances';
   static const _key = 'instances';
 
-  static final _secure = FlutterSecureStorage();
+  static const _secure = FlutterSecureStorage();
 
   static Future<Box> get _box async => Hive.openBox(_boxName);
 

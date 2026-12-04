@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 
 import 'api_client.dart';
-import 'errors.dart';
 import 'instance.dart';
 
 /// 认证相关 API：

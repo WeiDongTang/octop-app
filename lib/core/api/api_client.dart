@@ -33,8 +33,8 @@ final instanceProvider =
   return InstanceNotifier();
 });
 
-/// 当前实例对应的 Dio 客户端。
-final dioProvider = Provider<Dio?>((ref) {
+/// 当前实例对应的 API 客户端。
+final dioProvider = Provider<ApiClient?>((ref) {
   final current = ref.watch(instanceProvider).current;
   if (current == null) return null;
   return ApiClient.create(current);

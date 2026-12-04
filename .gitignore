@@ -22,3 +22,6 @@ Thumbs.db
 *.jks
 *.keystore
 key.properties
+
+# WorkBuddy 本地工作记忆（不提交）
+.workbuddy/
