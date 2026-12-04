@@ -1,0 +1,53 @@
+name: octop_app
+description: Octop 手机客户端 —— 腾讯云开源自托管多智能体 AI 助手平台 (TencentCloud/Octop) 的全功能移动客户端。
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # 状态管理
+  flutter_riverpod: ^2.5.1
+
+  # 网络
+  dio: ^5.7.0
+  web_socket_channel: ^3.0.1
+
+  # 本地存储
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  flutter_secure_storage: ^9.2.2
+
+  # 渲染
+  flutter_markdown: ^0.7.4
+  flutter_highlight: ^0.7.0
+  highlight: ^0.7.0
+
+  # 语音
+  speech_to_text: ^7.0.0
+  flutter_tts: ^4.0.2
+
+  # 推送
+  flutter_local_notifications: ^18.0.1
+
+  # 工具
+  cron_parser: ^2.0.0
+  intl: ^0.19.0
+  cached_network_image: ^3.4.1
+  url_launcher: ^6.3.1
+  image_picker: ^1.1.2
+  file_picker: ^8.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
