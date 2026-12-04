@@ -9,9 +9,11 @@ class Agent {
   final String name;
   final String? description;
   final String? avatar;
-  final String? persona;
-  final String? mbti;
-  final String? status; // running / stopped
+  final String? personaMbti;
+  final String? state; // running / stopped
+  final String? defaultModel;
+  final String? systemPrompt;
+  final String? icon;
   final bool enabled;
   final int unreadCount;
   final Map<String, dynamic> raw;
@@ -21,9 +23,11 @@ class Agent {
     required this.name,
     this.description,
     this.avatar,
-    this.persona,
-    this.mbti,
-    this.status,
+    this.personaMbti,
+    this.state,
+    this.defaultModel,
+    this.systemPrompt,
+    this.icon,
     this.enabled = true,
     this.unreadCount = 0,
     this.raw = const {},
@@ -34,15 +38,18 @@ class Agent {
         name: json['name']?.toString() ?? json['display_name']?.toString() ?? '',
         description: json['description']?.toString(),
         avatar: json['avatar']?.toString(),
-        persona: json['persona']?.toString(),
-        mbti: json['mbti']?.toString(),
-        status: json['status']?.toString(),
+        personaMbti:
+            json['persona_mbti']?.toString() ?? json['personaMbti']?.toString(),
+        state: json['state']?.toString() ?? json['status']?.toString(),
+        defaultModel: json['default_model']?.toString(),
+        systemPrompt: json['system_prompt']?.toString(),
+        icon: json['icon']?.toString(),
         enabled: json['enabled'] as bool? ?? true,
         unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
         raw: json,
       );
 
-  bool get isRunning => status == 'running';
+  bool get isRunning => state == 'running';
 }
 
 /// Agent（专家）相关 API。
@@ -124,6 +131,66 @@ class AgentService {
   Future<void> delete(String id) async {
     try {
       await _dio.delete('/agents/$id');
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// 更新专家（PATCH，body 为 create body 的子集）。
+  Future<Agent> update(String id, Map<String, dynamic> payload) async {
+    try {
+      final resp = await _dio.patch('/agents/$id', data: payload);
+      final data = resp.data;
+      final map = data is Map
+          ? (data['agent'] as Map<String, dynamic>? ?? data as Map<String, dynamic>)
+          : <String, dynamic>{};
+      return Agent.fromJson(map);
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// 标记已读（清除未读角标）。
+  Future<void> markRead(String id) async {
+    try {
+      await _dio.post('/agents/$id/read');
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// 专家运行状态详情。
+  Future<Map<String, dynamic>> status(String id) async {
+    try {
+      final resp = await _dio.get('/agents/$id/status');
+      return resp.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// 工具设置（built-in + 插件工具，含 enable/disableable 标记）。
+  Future<Map<String, dynamic>> toolSettings(String id) async {
+    try {
+      final resp = await _dio.get('/agents/$id/tool-settings');
+      return resp.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw ApiClient.toApiException(e);
+    }
+  }
+
+  /// 切换单个工具的启用状态（热同步，无需 reload）。
+  Future<void> toggleTool(
+    String id,
+    String toolName, {
+    required bool enabled,
+    String? pluginId,
+  }) async {
+    try {
+      await _dio.patch('/agents/$id/tool-settings/$toolName', data: {
+        'enabled': enabled,
+        if (pluginId != null) 'plugin_id': pluginId,
+      });
     } on DioException catch (e) {
       throw ApiClient.toApiException(e);
     }

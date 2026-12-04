@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/errors.dart';
+import 'agent_create_screen.dart';
+import 'agent_detail_screen.dart';
 
 /// 专家列表界面。
 class AgentsScreen extends ConsumerStatefulWidget {
@@ -64,6 +66,7 @@ class _AgentsScreenState extends ConsumerState<AgentsScreen> {
                         itemBuilder: (context, i) => _AgentCard(
                           agent: _agents[i],
                           onToggle: () => _toggle(_agents[i]),
+                          onTap: () => _openDetail(_agents[i]),
                         ),
                       ),
                     ),
@@ -94,18 +97,32 @@ class _AgentsScreenState extends ConsumerState<AgentsScreen> {
   }
 
   void _create() {
-    // TODO(M2): 弹出创建专家表单 / 从专家目录选择。
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('创建专家将在下一版本支持')),
-    );
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AgentCreateScreen()),
+    ).then((created) {
+      if (created == true) _load();
+    });
+  }
+
+  void _openDetail(Agent a) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AgentDetailScreen(agentId: a.id)),
+    ).then((_) => _load());
   }
 }
 
 class _AgentCard extends StatelessWidget {
-  const _AgentCard({required this.agent, required this.onToggle});
+  const _AgentCard({
+    required this.agent,
+    required this.onToggle,
+    required this.onTap,
+  });
 
   final Agent agent;
   final VoidCallback onToggle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -115,6 +132,7 @@ class _AgentCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        onTap: onTap,
         leading: CircleAvatar(
           backgroundColor:
               running ? scheme.primaryContainer : scheme.surfaceContainerHighest,
@@ -140,7 +158,7 @@ class _AgentCard extends StatelessWidget {
         subtitle: Text(
           agent.description?.isNotEmpty == true
               ? agent.description!
-              : (agent.mbti != null ? 'MBTI: ${agent.mbti}' : ''),
+              : (agent.personaMbti != null ? 'MBTI: ${agent.personaMbti}' : ''),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
