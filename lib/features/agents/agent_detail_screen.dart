@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/errors.dart';
+import 'channels_screen.dart';
 import 'memory_screen.dart';
 import 'skills_screen.dart';
 import 'workspace_screen.dart';
@@ -196,6 +197,8 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
             () => _open(MemoryScreen(agentId: agent.id))),
         _entry(context, Icons.folder, '工作区文件', '浏览专家工作区文件',
             () => _open(WorkspaceScreen(agentId: agent.id))),
+        _entry(context, Icons.forum, '通道', '配置 IM 通道（飞书/钉钉/微信/企微）',
+            () => _open(ChannelsScreen(agentId: agent.id))),
       ],
     );
   }
