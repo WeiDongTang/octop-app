@@ -104,20 +104,22 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      # 未签名真机包：自备证书签名后可上真机
+      # 未签名真机 ipa：Payload/Runner.app 结构打包（纯未签名，需自备证书重签后上真机）
       - name: Build iOS Device (no codesign)
         run: flutter build ios --release --no-codesign
 
-      - name: Package iOS Device app
+      - name: Package iOS Device as unsigned ipa
         run: |
           cd build/ios/iphoneos
-          zip -r ../../octop-app-ios-device.zip Runner.app
+          mkdir -p Payload
+          cp -r Runner.app Payload/
+          zip -ry ../../octop-app-unsigned.ipa Payload
 
-      - name: Upload iOS Device artifact
+      - name: Upload iOS unsigned ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: octop-app-ios-device
-          path: build/octop-app-ios-device.zip
+          name: octop-app-ios-unsigned-ipa
+          path: build/octop-app-unsigned.ipa
           retention-days: 30
           if-no-files-found: warn
 
