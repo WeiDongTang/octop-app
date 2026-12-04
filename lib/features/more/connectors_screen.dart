@@ -137,6 +137,7 @@ class _ConnectorsScreenState extends ConsumerState<ConnectorsScreen> {
 
   Widget _instanceCard(BuildContext context, ConnectorInstance c) {
     final scheme = Theme.of(context).colorScheme;
+    final icon = _connectorIcon(c.kind, c.name);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -153,7 +154,7 @@ class _ConnectorsScreenState extends ConsumerState<ConnectorsScreen> {
               color: kAppleGreen.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.link, color: kAppleGreen),
+            child: Icon(icon, color: kAppleGreen),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -186,10 +187,34 @@ class _ConnectorsScreenState extends ConsumerState<ConnectorsScreen> {
     );
   }
 
+  /// 根据连接器 kind/name 返回对应图标。
+  IconData _connectorIcon(String kind, String name) {
+    final key = '${kind}_$name'.toLowerCase();
+    if (key.contains('notion')) return Icons.article_outlined;
+    if (key.contains('figma')) return Icons.design_services_outlined;
+    if (key.contains('github') || key.contains('gitlab')) return Icons.code;
+    if (key.contains('slack')) return Icons.tag;
+    if (key.contains('feishu') || key.contains('lark')) return Icons.flight;
+    if (key.contains('dingtalk') || key.contains('ding')) return Icons.bolt;
+    if (key.contains('wecom') || key.contains('wechat') || key.contains('weixin')) {
+      return Icons.chat;
+    }
+    if (key.contains('google') || key.contains('gmail')) return Icons.email_outlined;
+    if (key.contains('drive') || key.contains('doc')) return Icons.cloud_outlined;
+    if (key.contains('calendar')) return Icons.calendar_month;
+    if (key.contains('linear') || key.contains('jira')) return Icons.task_alt;
+    if (key.contains('database') || key.contains('sql') || key.contains('mongo')) {
+      return Icons.storage;
+    }
+    if (key.contains('mcp')) return Icons.hub_outlined;
+    return Icons.add_link;
+  }
+
   Widget _catalogCard(BuildContext context, Map<String, dynamic> c) {
     final scheme = Theme.of(context).colorScheme;
     final name = c['name']?.toString() ?? c['kind']?.toString() ?? '';
     final kind = c['kind']?.toString() ?? '';
+    final icon = _connectorIcon(kind, name);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -206,7 +231,7 @@ class _ConnectorsScreenState extends ConsumerState<ConnectorsScreen> {
               color: kAppleBlue.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.add_link, color: kAppleBlue),
+            child: Icon(icon, color: kAppleBlue),
           ),
           const SizedBox(width: 14),
           Expanded(

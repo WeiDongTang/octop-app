@@ -5,22 +5,13 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../api/instance.dart';
 
-/// 聊天流事件类型。
+/// 聊天流事件类型（对齐 Octop harness stream chunk）。
 enum ChatEventType {
-  /// 助手增量文本输出。
-  textDelta,
+  /// 文本增量 token（`{"type":"token","content":"..."}`）。
+  token,
 
-  /// 一条消息开始。
-  messageStart,
-
-  /// 一条消息结束。
-  messageEnd,
-
-  /// 本轮（turn）开始。
-  turnStart,
-
-  /// 本轮结束。
-  turnEnd,
+  /// 推理内容增量（`{"type":"reasoning","content":"..."}`）。
+  reasoning,
 
   /// 工具调用开始。
   toolCall,
@@ -28,10 +19,16 @@ enum ChatEventType {
   /// 工具调用结果。
   toolResult,
 
-  /// 错误。
+  /// 本轮结束（`{"type":"done"}`）。
+  done,
+
+  /// 错误（`{"type":"error","message":"..."}`）。
   error,
 
-  /// 状态/心跳。
+  /// HITL 审批请求（`{"type":"hitl_required"}`）。
+  hitlRequired,
+
+  /// 心跳/状态。
   status,
 
   /// 未知事件。
@@ -45,15 +42,17 @@ class ChatEvent {
 
   const ChatEvent(this.type, this.data);
 
-  String? get text => data['text']?.toString() ?? data['delta']?.toString();
+  /// 文本增量内容。
+  String? get text => data['content']?.toString();
 
-  bool get isTextDelta => type == ChatEventType.textDelta;
+  bool get isToken => type == ChatEventType.token;
 }
 
 /// Octop 聊天 WebSocket 客户端。
 ///
-/// 官方聊天通过 `WS /agents/{id}/chat/ws` 进行，事件流包含
-/// turn 生命周期、消息增量、工具调用等。这里做事件解析与重连。
+/// 官方协议：`WS /agents/{id}/chat/ws?token=<jwt>`。
+/// - 发送帧：`{"type":"user_turn","text":"...","thread_id":...,"session_key":...}`
+/// - 返回帧：harness stream chunk（`token` / `reasoning` / `tool_*` / `done` / `error`）。
 class ChatWebSocket {
   ChatWebSocket(this.instance, this.agentId);
 
@@ -104,86 +103,82 @@ class ChatWebSocket {
   }
 
   void _parse(String raw) {
-    // 尝试按 JSON 解析；失败则当作纯文本增量。
+    // 每个 frame 是单个 JSON 对象（可能带 "data:" 前缀，兼容 SSE 风格）。
+    var line = raw.trim();
+    if (line.startsWith('data:')) {
+      line = line.substring(5).trim();
+    }
+    if (line.isEmpty) return;
+
     try {
-      final decoded = jsonDecode(raw);
+      final decoded = jsonDecode(line);
       if (decoded is Map<String, dynamic>) {
         _controller.add(_mapEvent(decoded));
         return;
       }
-      _controller.add(ChatEvent(ChatEventType.textDelta, {'text': raw}));
     } catch (_) {
-      _controller.add(ChatEvent(ChatEventType.textDelta, {'text': raw}));
+      // 非 JSON，忽略（也可能是心跳）。
     }
   }
 
   ChatEvent _mapEvent(Map<String, dynamic> data) {
-    final type = data['type']?.toString() ?? data['event']?.toString() ?? '';
-    final payload = (data['data'] is Map<String, dynamic>)
-        ? data['data'] as Map<String, dynamic>
-        : data;
+    final type = data['type']?.toString() ?? '';
     switch (type) {
-      case 'text':
-      case 'delta':
       case 'token':
-      case 'message_delta':
-        return ChatEvent(ChatEventType.textDelta, payload);
-      case 'message_start':
-      case 'assistant_message_start':
-        return ChatEvent(ChatEventType.messageStart, payload);
-      case 'message_end':
-      case 'message_complete':
-      case 'assistant_message_end':
-        return ChatEvent(ChatEventType.messageEnd, payload);
-      case 'turn_start':
-        return ChatEvent(ChatEventType.turnStart, payload);
-      case 'turn_end':
-      case 'turn_complete':
-        return ChatEvent(ChatEventType.turnEnd, payload);
+        return ChatEvent(ChatEventType.token, data);
+      case 'reasoning':
+        return ChatEvent(ChatEventType.reasoning, data);
+      case 'tool_call_chunk':
       case 'tool_call':
       case 'tool_start':
-        return ChatEvent(ChatEventType.toolCall, payload);
+        return ChatEvent(ChatEventType.toolCall, data);
       case 'tool_result':
       case 'tool_end':
-        return ChatEvent(ChatEventType.toolResult, payload);
+        return ChatEvent(ChatEventType.toolResult, data);
+      case 'done':
+        return ChatEvent(ChatEventType.done, data);
       case 'error':
-        return ChatEvent(ChatEventType.error, payload);
-      case 'status':
-      case 'ping':
+        return ChatEvent(ChatEventType.error, data);
+      case 'hitl_required':
+        return ChatEvent(ChatEventType.hitlRequired, data);
       case 'pong':
-        return ChatEvent(ChatEventType.status, payload);
+      case 'status':
+      case 'turn_status':
+        return ChatEvent(ChatEventType.status, data);
       default:
-        // 有些实现直接发 {text: ...}
-        if (payload['text'] != null || payload['delta'] != null) {
-          return ChatEvent(ChatEventType.textDelta, payload);
-        }
-        return ChatEvent(ChatEventType.unknown, payload);
+        return ChatEvent(ChatEventType.unknown, data);
     }
   }
 
-  /// 发送一条用户消息。
+  /// 发送一条用户消息（`user_turn` 帧）。
   void send({
     required String text,
-    String? sessionId,
-    List<Map<String, dynamic>>? attachments,
+    String? threadId,
+    String? sessionKey,
   }) {
-    final msg = {
-      'type': 'user_message',
+    final msg = <String, dynamic>{
+      'type': 'user_turn',
       'text': text,
-      if (sessionId != null) 'session_id': sessionId,
-      if (attachments != null) 'attachments': attachments,
+      if (threadId != null) 'thread_id': threadId,
+      if (sessionKey != null) 'session_key': sessionKey,
     };
     _channel?.sink.add(jsonEncode(msg));
   }
 
-  /// 中途打断 / 引导（mid-turn steering）。
+  /// 中途引导（mid-turn steering）。
   void steer(String text) {
-    _channel?.sink.add(jsonEncode({'type': 'steer', 'text': text}));
+    _channel?.sink.add(jsonEncode({
+      'type': 'user_turn',
+      'text': text,
+      'delivery': 'steer',
+    }));
   }
 
-  /// 停止当前生成。
+  /// 停止当前生成（cancel 需要 thread_id，这里用兼容方式）。
   void stopGeneration() {
-    _channel?.sink.add(jsonEncode({'type': 'stop'}));
+    // Octop 协议里 cancel 需要 thread_id；无 thread_id 时无法精确 cancel。
+    // 这里发送一个 steer 停止尝试，实际 stop 依赖会话管理。
+    _channel?.sink.add(jsonEncode({'type': 'cancel'}));
   }
 
   Future<void> close() async {

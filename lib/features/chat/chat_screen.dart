@@ -88,11 +88,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _onEvent(ChatEvent event) {
     if (!mounted) return;
     switch (event.type) {
-      case ChatEventType.textDelta:
+      case ChatEventType.token:
         _appendDelta(event.text ?? '');
         break;
-      case ChatEventType.messageEnd:
-      case ChatEventType.turnEnd:
+      case ChatEventType.reasoning:
+        // 推理内容：暂时不展示，或可折叠。忽略以避免污染正文。
+        break;
+      case ChatEventType.toolCall:
+      case ChatEventType.toolResult:
+        // 工具调用：M1 阶段先忽略，后续做折叠卡片。
+        break;
+      case ChatEventType.done:
         setState(() => _sending = false);
         break;
       case ChatEventType.error:
@@ -216,6 +222,7 @@ class _AgentPicker extends ConsumerStatefulWidget {
 class _AgentPickerState extends ConsumerState<_AgentPicker> {
   List<Map<String, String>> _agents = const [];
   String? _selected;
+  String? _error;
 
   @override
   void initState() {
@@ -233,13 +240,44 @@ class _AgentPickerState extends ConsumerState<_AgentPicker> {
           _agents = list
               .map((a) => {'id': a.id, 'name': a.name})
               .toList();
+          // 默认选中第一个（如果还没选）。
+          if (_selected == null && _agents.isNotEmpty) {
+            _selected = _agents.first['id'];
+            widget.onPick(_selected!);
+          }
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString());
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (_error != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, size: 16, color: scheme.error),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '专家列表加载失败',
+                style: TextStyle(fontSize: 13, color: scheme.error),
+              ),
+            ),
+            TextButton(
+              onPressed: _load,
+              child: const Text('重试', style: TextStyle(fontSize: 13)),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: DropdownButtonFormField<String>(
