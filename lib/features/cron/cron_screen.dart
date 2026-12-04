@@ -5,6 +5,7 @@ import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/cron_service.dart';
 import '../../core/api/errors.dart';
+import '../../shared/widgets/states.dart';
 
 /// 定时任务界面：选择一个专家，管理其定时任务。
 class CronScreen extends ConsumerStatefulWidget {
@@ -128,11 +129,15 @@ class _CronScreenState extends ConsumerState<CronScreen> {
             ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const LoadingState()
                 : _error != null
-                    ? Center(child: Text(_error!))
+                    ? ErrorState(message: _error!)
                     : _jobs.isEmpty
-                        ? const Center(child: Text('暂无定时任务'))
+                        ? const EmptyState(
+                            icon: Icons.schedule,
+                            title: '暂无定时任务',
+                            subtitle: '定时任务功能让你安排专家按时执行',
+                          )
                         : ListView.builder(
                             padding: const EdgeInsets.all(12),
                             itemCount: _jobs.length,

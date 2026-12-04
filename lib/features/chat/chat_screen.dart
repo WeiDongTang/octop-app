@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../app/theme.dart';
 import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/chat_service.dart';
 import '../../core/ws/chat_ws.dart';
+import '../../shared/widgets/states.dart';
 
 /// 聊天界面：专家会话流 + WebSocket 流式输出。
 class ChatScreen extends ConsumerStatefulWidget {
@@ -28,6 +31,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _sending = false;
   String? _agentId;
 
+  final SpeechToText _speech = SpeechToText();
+  bool _listening = false;
+
   @override
   void dispose() {
     _sub?.cancel();
@@ -35,6 +41,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _inputCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  /// 语音输入：本地 STT，识别结果填入输入框。
+  Future<void> _startVoice() async {
+    if (_listening) {
+      await _speech.stop();
+      setState(() => _listening = false);
+      return;
+    }
+    final available = await _speech.initialize();
+    if (!available) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('语音识别不可用')),
+        );
+      }
+      return;
+    }
+    setState(() => _listening = true);
+    await _speech.listen(
+      onResult: (result) {
+        _inputCtrl.text = result.recognizedWords;
+        setState(() {});
+      },
+      listenOptions: SpeechListenOptions(
+        localeId: 'zh_CN',
+        listenFor: const Duration(seconds: 30),
+      ),
+    );
   }
 
   void _connect(String agentId) {
@@ -103,6 +138,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         role: MessageRole.user,
         content: text,
+        timestamp: DateTime.now(),
       ));
       _sending = true;
     });
@@ -141,7 +177,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           if (_agentId == null) _AgentPicker(onPick: _connect),
           Expanded(
             child: _messages.isEmpty
-                ? const Center(child: Text('选择一个专家开始对话'))
+                ? const EmptyState(
+                    icon: Icons.chat_bubble_outline,
+                    title: '开始对话',
+                    subtitle: '选择上方专家，发送第一条消息',
+                  )
                 : ListView.builder(
                     controller: _scrollCtrl,
                     padding: const EdgeInsets.all(12),
@@ -155,6 +195,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             controller: _inputCtrl,
             sending: _sending,
             onSend: _send,
+            onVoice: _startVoice,
           ),
         ],
       ),
@@ -224,6 +265,13 @@ class _MessageBubble extends StatelessWidget {
 
   final ChatMessage message;
 
+  String _formatTime(DateTime? t) {
+    if (t == null) return '';
+    final h = t.hour.toString().padLeft(2, '0');
+    final m = t.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -247,25 +295,55 @@ class _MessageBubble extends StatelessWidget {
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
+      child: GestureDetector(
+        onLongPress: () => _copy(context),
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.78,
+          ),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              isUser
+                  ? Text(message.content,
+                      style: TextStyle(color: fg, fontSize: 15))
+                  : MarkdownBody(
+                      data: message.content,
+                      styleSheet: MarkdownStyleSheet.fromTheme(
+                              Theme.of(context))
+                          .copyWith(p: TextStyle(color: fg, fontSize: 15)),
+                    ),
+              if (message.timestamp != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _formatTime(message.timestamp),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: fg.withValues(alpha: 0.5),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: isUser
-            ? Text(message.content, style: TextStyle(color: fg, fontSize: 15))
-            : MarkdownBody(
-                data: message.content,
-                styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                    .copyWith(p: TextStyle(color: fg, fontSize: 15)),
-              ),
       ),
     );
+  }
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: message.content));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已复制到剪贴板')),
+      );
+    }
   }
 }
 
@@ -274,11 +352,13 @@ class _InputBar extends StatelessWidget {
     required this.controller,
     required this.sending,
     required this.onSend,
+    required this.onVoice,
   });
 
   final TextEditingController controller;
   final bool sending;
   final VoidCallback onSend;
+  final VoidCallback onVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +368,24 @@ class _InputBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         child: Row(
           children: [
+            // 麦克风按钮。
+            GestureDetector(
+              onTap: onVoice,
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.mic_none,
+                  color: scheme.onSurface.withValues(alpha: 0.6),
+                  size: 22,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: controller,

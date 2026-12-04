@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/errors.dart';
+import '../../shared/widgets/states.dart';
 import 'agent_create_screen.dart';
 import 'agent_detail_screen.dart';
 
@@ -54,11 +55,15 @@ class _AgentsScreenState extends ConsumerState<AgentsScreen> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingState()
           : _error != null
-              ? _ErrorView(message: _error!, onRetry: _load)
+              ? ErrorState(message: _error!, onRetry: _load)
               : _agents.isEmpty
-                  ? const Center(child: Text('暂无专家'))
+                  ? const EmptyState(
+                      icon: Icons.smart_toy_outlined,
+                      title: '暂无专家',
+                      subtitle: '点击右下角按钮创建第一个专家',
+                    )
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.builder(
@@ -246,27 +251,6 @@ class _AgentCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('重试')),
-        ],
       ),
     );
   }

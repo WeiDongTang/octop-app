@@ -8,6 +8,7 @@ import 'core/api/api_client.dart';
 import 'core/store/instance_store.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/home_shell.dart';
+import 'features/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,9 +48,7 @@ class _OctopAppState extends ConsumerState<OctopApp> {
         theme: buildLightTheme(),
         darkTheme: buildDarkTheme(),
         themeMode: themeMode,
-        home: const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+        home: const SplashScreen(),
       );
     }
     final hasInstance = ref.watch(instanceProvider).current != null;
