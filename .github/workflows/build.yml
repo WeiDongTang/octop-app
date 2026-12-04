@@ -1,4 +1,4 @@
-name: Build & Mirror
+name: Build
 
 on:
   push:
@@ -8,9 +8,69 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    name: Build (analyze + apk + ios + web)
+  # Android + Web 在 ubuntu 上构建
+  android-web:
+    name: Android APK + Web (ubuntu)
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+          cache: true
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build Android APK
+        run: flutter build apk --release
+
+      - name: Build Android AppBundle
+        run: flutter build appbundle --release
+
+      - name: Build Web
+        run: flutter build web --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: octop-app-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload AppBundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: octop-app-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: octop-app-web
+          path: build/web
+          retention-days: 30
+          if-no-files-found: warn
+
+  # iOS 必须在 macOS 上构建
+  ios:
+    name: iOS (macos)
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -27,26 +87,26 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Build Android APK
-        run: flutter build apk --release
-
       - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign
 
-      - name: Build Web
-        run: flutter build web --release
+      - name: Package iOS app as zip
+        run: |
+          cd build/ios/iphoneos
+          zip -r ../../octop-app-ios.zip Runner.app
 
-      - name: Upload APK artifact
+      - name: Upload iOS artifact
         uses: actions/upload-artifact@v4
         with:
-          name: octop-app-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: octop-app-ios
+          path: build/octop-app-ios.zip
+          retention-days: 30
           if-no-files-found: warn
 
   mirror-to-gitea:
     name: Mirror to Gitea
     runs-on: ubuntu-latest
-    needs: build
+    needs: [android-web, ios]
     if: github.event_name == 'push'
     steps:
       - uses: actions/checkout@v4
