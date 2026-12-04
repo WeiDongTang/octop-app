@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/errors.dart';
@@ -128,57 +129,122 @@ class _AgentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final running = agent.isRunning;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor:
-              running ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-          child: Text(agent.name.isNotEmpty ? agent.name[0] : '?'),
-        ),
-        title: Row(
-          children: [
-            Expanded(child: Text(agent.name, overflow: TextOverflow.ellipsis)),
-            if (agent.unreadCount > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  color: scheme.error,
-                  borderRadius: BorderRadius.circular(10),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                // iOS 圆角方形头像。
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: running
+                        ? scheme.primary.withValues(alpha: 0.15)
+                        : scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      agent.name.isNotEmpty ? agent.name[0] : '?',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: running ? scheme.primary : scheme.onSurface,
+                      ),
+                    ),
+                  ),
                 ),
-                child: Text(
-                  '${agent.unreadCount}',
-                  style: const TextStyle(fontSize: 12, color: Colors.white),
+                const SizedBox(width: 14),
+                // 名称与描述。
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              agent.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (agent.unreadCount > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: scheme.error,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${agent.unreadCount}',
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        agent.description?.isNotEmpty == true
+                            ? agent.description!
+                            : (agent.personaMbti != null
+                                ? 'MBTI: ${agent.personaMbti}'
+                                : ''),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurface.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
-        subtitle: Text(
-          agent.description?.isNotEmpty == true
-              ? agent.description!
-              : (agent.personaMbti != null ? 'MBTI: ${agent.personaMbti}' : ''),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: running ? Colors.green : Colors.grey,
-                shape: BoxShape.circle,
-              ),
+                const SizedBox(width: 12),
+                // 状态点 + 启停。
+                Column(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: running ? kAppleGreen : scheme.outlineVariant,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    GestureDetector(
+                      onTap: onToggle,
+                      child: Icon(
+                        running
+                            ? Icons.pause_circle_filled
+                            : Icons.play_circle_fill,
+                        size: 28,
+                        color: running ? scheme.primary : scheme.outline,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            IconButton(
-              icon: Icon(running ? Icons.stop_circle : Icons.play_circle),
-              onPressed: onToggle,
-            ),
-          ],
+          ),
         ),
       ),
     );

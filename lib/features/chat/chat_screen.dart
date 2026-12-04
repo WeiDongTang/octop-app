@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/chat_service.dart';
@@ -240,27 +241,28 @@ class _MessageBubble extends StatelessWidget {
       );
     }
 
-    final bg = isUser ? scheme.primary : scheme.surfaceContainerHighest;
-    final fg = isUser ? scheme.onPrimary : scheme.onSurface;
+    // iOS 消息气泡：用户蓝色，AI 深灰卡片。
+    final bg = isUser ? kAppleBlue : scheme.surface;
+    final fg = isUser ? Colors.white : scheme.onSurface;
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: isUser
-            ? Text(message.content, style: TextStyle(color: fg))
+            ? Text(message.content, style: TextStyle(color: fg, fontSize: 15))
             : MarkdownBody(
                 data: message.content,
                 styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                    .copyWith(p: TextStyle(color: fg)),
+                    .copyWith(p: TextStyle(color: fg, fontSize: 15)),
               ),
       ),
     );
@@ -280,6 +282,7 @@ class _InputBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -293,8 +296,11 @@ class _InputBar extends StatelessWidget {
                 textInputAction: TextInputAction.newline,
                 decoration: InputDecoration(
                   hintText: '输入消息…',
+                  filled: true,
+                  fillColor: scheme.surface,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide.none,
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -304,9 +310,24 @@ class _InputBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: sending ? null : onSend,
-              icon: const Icon(Icons.send),
+            // iOS 风格圆形发送按钮。
+            GestureDetector(
+              onTap: sending ? null : onSend,
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: sending
+                      ? scheme.surfaceContainerHighest
+                      : kAppleBlue,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.arrow_upward,
+                  color: sending ? scheme.outline : Colors.white,
+                  size: 22,
+                ),
+              ),
             ),
           ],
         ),

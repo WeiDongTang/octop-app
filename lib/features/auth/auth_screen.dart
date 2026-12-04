@@ -91,18 +91,34 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.hub_rounded, size: 64),
-                  const SizedBox(height: 16),
+                  // 品牌图标：iOS 风格圆角方块。
+                  Center(
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: const Icon(
+                        Icons.hub_rounded,
+                        size: 44,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   Text(
                     'Octop',
                     textAlign: TextAlign.center,
@@ -112,16 +128,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   Text(
                     '连接你的自托管 AI 助手实例',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurface.withValues(alpha: 0.6),
+                        ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 36),
                   _field('实例名称', _nameCtrl),
-                  const SizedBox(height: 16),
-                  _field('服务器地址（如 https://octop.example.com）', _urlCtrl,
-                      keyboard: TextInputType.url),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  _field('服务器地址', _urlCtrl,
+                      keyboard: TextInputType.url,
+                      hint: 'https://octop.example.com'),
+                  const SizedBox(height: 12),
                   _field('用户名', _usernameCtrl),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _field('密码', _passwordCtrl, obscure: true),
                   if (_error != null) ...[
                     const SizedBox(height: 16),
@@ -135,9 +154,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: _loading ? null : _login,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
                     child: _loading
                         ? const SizedBox(
                             width: 20,
@@ -166,6 +182,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     TextEditingController ctrl, {
     bool obscure = false,
     TextInputType? keyboard,
+    String? hint,
   }) {
     return TextField(
       controller: ctrl,
@@ -173,6 +190,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       keyboardType: keyboard,
       decoration: InputDecoration(
         labelText: label,
+        hintText: hint,
         border: const OutlineInputBorder(),
       ),
     );

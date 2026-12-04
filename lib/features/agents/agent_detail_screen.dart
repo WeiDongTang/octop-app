@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../core/api/agent_service.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/errors.dart';
@@ -89,13 +90,24 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
         // 头部
         Row(
           children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor:
-                  running ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-              child: Text(
-                agent.name.isNotEmpty ? agent.name[0] : '?',
-                style: const TextStyle(fontSize: 24),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: running
+                    ? scheme.primary.withValues(alpha: 0.15)
+                    : scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Center(
+                child: Text(
+                  agent.name.isNotEmpty ? agent.name[0] : '?',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: running ? scheme.primary : scheme.onSurface,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 16),
@@ -111,7 +123,7 @@ class _AgentDetailScreenState extends ConsumerState<AgentDetailScreen> {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: running ? Colors.green : Colors.grey,
+                          color: running ? kAppleGreen : scheme.outlineVariant,
                           shape: BoxShape.circle,
                         ),
                       ),
